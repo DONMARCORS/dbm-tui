@@ -1,0 +1,101 @@
+.TH DBM 1 "2026-12-02" "dbm" "User Manual"
+.SH NAME
+dbm \- universal database tool for the terminal
+.SH SYNOPSIS
+.B dbm
+[\fIOPTIONS\fR]
+.br
+.B dbm
+\fI drivers\fR | \fI version\fR | \fI completion\fR \fISHELL\fR
+.SH DESCRIPTION
+.B dbm
+is a full-screen terminal interface for exploring and querying databases.
+It supports PostgreSQL, MySQL/MariaDB and SQLite through a common adapter
+interface. It can manage connections, open SQL scripts, execute statements
+and display results in a table, without leaving the terminal.
+.SH OPTIONS
+.TP
+.BR \-c ", " \-\-config " " \fIPATH\fR
+Use a different connections file instead of the default path.
+.TP
+.BR \-f ", " \-\-file " " \fIPATH\fR
+Open a .sql file in script mode. Ctrl+E runs only the statement under the cursor.
+.TP
+.BR \-\-lang " " \fILANG\fR
+Force the UI language (for example, en or fr). English is the fallback.
+.TP
+.B \-\-version
+Show version, commit and build date.
+.TP
+.BR \-h ", " \-\-help
+Show help.
+.SH COMMANDS
+.TP
+.B drivers
+List supported engines: mariadb, mysql, postgres, sqlite.
+.TP
+.B version
+Show the dbm version.
+.TP
+.B completion \fISHELL\fR
+Generate shell completion for bash, zsh, fish or powershell on stdout.
+.SH KEYBOARD SHORTCUTS
+.TS
+l l.
+Tab / Shift+Tab	Switch panel
+Up/Down or k/j	Move through the explorer
+Enter	Connect or expand
+A / E / D	New / edit / delete connection (in CONNECTIONS)
+R	Refresh catalog
+Ctrl+E or F5	Execute query or current statement
+Ctrl+O	Open .sql file
+:	Starlark command palette
+?	Help
+F1	Connection details
+Ctrl+C	Cancel query or quit
+Ctrl+Q	Quit
+Esc	Close window or clear error
+.TE
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/dbm/connections.yml
+Configuration on Linux (or ~/.config/dbm/connections.yml if XDG_CONFIG_HOME
+is unset). macOS uses ~/.config/dbm/connections.yml and Windows uses
+%APPDATA%\\dbm\\connections.yml.
+.PP
+The environment variable
+.B DBM_CONFIG
+and the option
+.B \-\-config
+take precedence over the default path. Values like
+.B ${VARIABLE}
+are expanded from the environment when connecting, but are preserved on save.
+The file is created with 0600 permissions on Unix.
+.PP
+Translation files are loaded from
+.I $CONFIG/dbm/locales/<lang>.json
+and plugins from
+.IR $CONFIG/dbm/plugins/ .
+.SH EXAMPLES
+.TP
+.B dbm
+Open the TUI.
+.TP
+.B dbm --file queries.sql
+Open a SQL script.
+.TP
+.B DBM_CONFIG=~/work/dbm.yml dbm
+Use an alternate configuration file.
+.SH EXIT STATUS
+.TP
+.B 0
+Operation completed successfully.
+.TP
+.B 1
+Configuration, connection or execution error.
+.SH SEE ALSO
+.BR psql (1),
+.BR mysql (1),
+.BR sqlite3 (1)
+.SH AUTHOR
+DONMARCORS.

@@ -1,0 +1,17 @@
+pkgbase = dbm-git
+	pkgdesc = Universal database TUI for PostgreSQL, MySQL and SQLite (git version)
+	pkgver = 0.1.0.r0.g0000000
+	pkgrel = 1
+	url = https://github.com/DONMARCORS/dbm-tui
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = go
+	optdepends = openssh: SSH tunnel support
+	provides = dbm
+	conflicts = dbm
+	conflicts = dbm-bin
+	source = dbm-git::git+https://github.com/DONMARCORS/dbm-tui.git
+	sha256sums = SKIP
+
+pkgname = dbm-git

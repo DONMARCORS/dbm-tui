@@ -1,0 +1,57 @@
+# Copy this file to ~/.config/dbm/connections.yml
+# or use another path with: dbm --config ./connections.yml
+#
+# ${VARIABLE} values are expanded from the environment when connecting,
+# so you do not have to store passwords in plain text.
+
+connections:
+  - name: local-postgres
+    type: postgres
+    host: localhost
+    port: 5432
+    database: postgres
+    user: postgres
+    password: ${PG_PASSWORD}
+
+  - name: local-mysql
+    type: mysql
+    host: 127.0.0.1
+    port: 3306
+    database: mysql
+    user: root
+    password: ${MYSQL_PASSWORD}
+
+  - name: demo-sqlite
+    type: sqlite
+    path: ./demo.db
+
+  # External engine: JSON-RPC or WASM plugin installed in $CONFIG/dbm/plugins/
+  - name: with-plugin
+    type: plugin
+    plugin: dbm-example
+    path: ./demo.db
+
+  # Remote database through an SSH bastion.
+  # The database host/port are the ones visible from the SSH server.
+  - name: remote-pg
+    type: postgres
+    host: 10.0.0.5
+    port: 5432
+    database: app
+    user: app
+    password: ${PG_PASSWORD}
+    ssh:
+      enabled: true
+      host: bastion.example.com
+      port: 22
+      user: deploy
+      auth: key                # auto | key | password | agent
+      key_path: ~/.ssh/id_ed25519
+      passphrase: ${SSH_KEY_PASSPHRASE}
+      known_hosts: ~/.ssh/known_hosts
+      insecure: false          # true only for tests: disables host key verification
+    advanced:
+      connect_timeout: 10      # seconds
+      query_timeout: 30        # seconds
+      tls_mode: require        # disable | require | verify-full (PostgreSQL)
+      application_name: dbm
