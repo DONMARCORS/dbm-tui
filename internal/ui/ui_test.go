@@ -172,6 +172,36 @@ func TestTruncateVisible(t *testing.T) {
 	}
 }
 
+func TestHighlightedEditorCursorAndWindow(t *testing.T) {
+	line := "\x1b[38;5;86mSELECT\x1b[0m name FROM users;"
+
+	if got := placeCursor(line, 0); !strings.Contains(got, "\x1b[7mS") {
+		t.Fatalf("cursor at start = %q", got)
+	}
+	if got := placeCursor(line, 7); !strings.Contains(got, "\x1b[7m") {
+		t.Fatalf("cursor after word = %q", got)
+	}
+	if got := visibleWindow(line, 7, 10); strings.Contains(got, "SELECT") {
+		t.Fatalf("window did not skip first column: %q", got)
+	}
+
+	m := New(&config.File{}, "")
+	m.width, m.height = 120, 40
+	m.ready = true
+	m.setSizes()
+	m.setFocus(panelEditor)
+	m.editor.SetValue("SELECT id FROM users;" + strings.Repeat(" ", 60))
+	m.editor.CursorEnd()
+
+	view := m.renderEditor(m.mainW-2, m.editorH-3)
+	if !strings.Contains(view, "\x1b[7m") {
+		t.Fatalf("no visible cursor in editor view: %q", view)
+	}
+	if !strings.Contains(view, "\x1b[38;5;") {
+		t.Fatalf("no syntax colours in editor view: %q", view)
+	}
+}
+
 func TestConnectionTypeLabels(t *testing.T) {
 	cases := map[string]string{
 		"postgres": "PostgreSQL",

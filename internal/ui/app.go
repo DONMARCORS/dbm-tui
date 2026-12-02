@@ -182,13 +182,14 @@ type Model struct {
 func New(file *config.File, configPath string, scriptFile ...string) *Model {
 	state := newBrowserState(file.Connections)
 	m := &Model{
-		configPath: configPath,
-		state:      state,
-		editor:     newEditor(),
-		results:    newResults(),
-		focus:      panelSidebar,
-		width:      120,
-		height:     32,
+		configPath:       configPath,
+		state:            state,
+		editor:           newEditor(),
+		results:          newResults(),
+		highlightPreview: true,
+		focus:            panelSidebar,
+		width:            120,
+		height:           32,
 	}
 	if len(scriptFile) > 0 && scriptFile[0] != "" {
 		m.openScript(scriptFile[0])
