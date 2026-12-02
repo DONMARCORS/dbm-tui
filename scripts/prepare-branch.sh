@@ -35,6 +35,10 @@ git pull --ff-only origin main
 echo "==> Creating branch ${BRANCH}"
 git checkout -b "$BRANCH"
 
+# vendor/ is gitignored, so it survives branch switches and can be stale.
+echo "==> Syncing vendor directory"
+go mod vendor
+
 echo "==> Running checks"
 make check-i18n
 go vet ./...
