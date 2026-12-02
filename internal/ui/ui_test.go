@@ -231,6 +231,47 @@ func TestResultTabsAndPagination(t *testing.T) {
 	}
 }
 
+func TestResultTabsHandleColumnCountChanges(t *testing.T) {
+	m := New(&config.File{}, "")
+	m.width, m.height = 120, 40
+	m.ready = true
+	m.setSizes()
+
+	makeOutcome := func(columns []adapter.Column, rows [][]any) *query.Outcome {
+		return &query.Outcome{Result: &adapter.Result{Columns: columns, Rows: rows}}
+	}
+
+	threeColumns := []adapter.Column{
+		{Name: "id", Type: "INTEGER"},
+		{Name: "name", Type: "TEXT"},
+		{Name: "email", Type: "TEXT"},
+	}
+	m.addResultTab(makeOutcome(threeColumns, [][]any{{int64(1), "Ana", "ana@example.com"}}))
+
+	// Switching from 3 columns to 1 used to panic in setColumns().
+	m.addResultTab(makeOutcome(
+		[]adapter.Column{{Name: "id", Type: "INTEGER"}},
+		[][]any{{int64(1)}},
+	))
+	if got := len(m.activeTab.columns); got != 1 {
+		t.Fatalf("columns after narrowing = %d, want 1", got)
+	}
+
+	// And the reverse direction must be safe too.
+	m.addResultTab(makeOutcome(threeColumns, [][]any{{int64(2), "Bob", "bob@example.com"}}))
+	if got := len(m.activeTab.columns); got != 3 {
+		t.Fatalf("columns after widening = %d, want 3", got)
+	}
+
+	// Closing tabs back to an empty table also clears the rows first.
+	for len(m.tabs) > 0 {
+		m.closeActiveTab()
+	}
+	if m.activeTab != nil {
+		t.Fatalf("active tab after closing all = %v", m.activeTab)
+	}
+}
+
 func TestResultLimitFromConfig(t *testing.T) {
 	m := New(&config.File{Connections: []adapter.Config{{
 		Name: "demo", Type: "sqlite",

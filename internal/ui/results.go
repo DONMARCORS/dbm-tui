@@ -104,8 +104,11 @@ func (m *Model) pageCount(tab *resultTab) int {
 // showActiveTab loads the current page of the active tab into the table.
 func (m *Model) showActiveTab() {
 	if m.activeTab == nil {
-		m.results.SetColumns([]table.Column{{Title: i18n.T("(no results)"), Width: 30}})
+		// Clear rows before changing columns: bubbles/table.renderRow iterates
+		// row values and indexes the column slice, so stale rows with more
+		// values than the new columns would panic.
 		m.results.SetRows(nil)
+		m.results.SetColumns([]table.Column{{Title: i18n.T("(no results)"), Width: 30}})
 		m.results.GotoTop()
 		return
 	}
@@ -119,6 +122,7 @@ func (m *Model) showActiveTab() {
 	if end > len(tab.allRows) {
 		end = len(tab.allRows)
 	}
+	m.results.SetRows(nil)
 	m.results.SetColumns(tab.columns)
 	m.results.SetRows(tab.allRows[start:end])
 	m.results.GotoTop()
