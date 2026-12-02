@@ -172,6 +172,7 @@ func toDTO(cfg adapter.Config) pluginapi.ConfigDTO {
 		Advanced: pluginapi.AdvancedDTO{
 			ConnectTimeout:  cfg.Advanced.ConnectTimeout,
 			QueryTimeout:    cfg.Advanced.QueryTimeout,
+			MaxRows:         cfg.Advanced.MaxRows,
 			TLSMode:         cfg.Advanced.TLSMode,
 			ApplicationName: cfg.Advanced.ApplicationName,
 		},

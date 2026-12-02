@@ -22,6 +22,8 @@ internal/tunnel/         local port forwarding over SSH
 internal/config/         platform paths, connections.yml, ${VAR}
 internal/i18n/           translation layer and locale loading
 internal/query/          execution with row limit and timing
+internal/export/         CSV/JSON serialization of result sets
+internal/highlight/      SQL syntax highlighting (chroma)
 internal/plugin/         JSON-RPC plugins over stdio
 internal/wasm/           WASM plugins (wazero)
 internal/script/         Starlark engine
@@ -49,6 +51,7 @@ docs/                    architecture, protocols and contribution guides
 ## Common commands
 
 ```bash
+scripts/prepare-branch.sh feature/vX.Y.0   # clean branch from main + checks
 make build          # build ./dbm with version injected
 make test           # go test ./...
 make vet            # go vet ./...

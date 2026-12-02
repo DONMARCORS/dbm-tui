@@ -111,7 +111,7 @@ func (m *Module) Call(ctx context.Context, method string, params, result any) er
 	}
 	responseBytes, ok := m.memory.Read(responsePtr, responseLen)
 	if !ok {
-		return fmt.Errorf("could not leer la respuesta WASM")
+		return fmt.Errorf("could not read the WASM response")
 	}
 	_, _ = m.dealloc.Call(ctx, uint64(ptr), uint64(len(data)))
 	defer m.dealloc.Call(ctx, uint64(responsePtr), uint64(responseLen))

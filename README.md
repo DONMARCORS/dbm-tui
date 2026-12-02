@@ -13,6 +13,10 @@ A universal database tool for the terminal (like DBeaver or DataGrip, but a TUI)
 - **Script mode**: open a `.sql` file with `--file` or `Ctrl+O`; `Ctrl+E` runs only the statement under the cursor (quotes and comments are respected).
 - **Connection management from the TUI**: `A` new, `E` edit, `D` delete with confirmation. The form has a **Test** button; saving connects automatically.
 - **Advanced options** (Advanced button): **SSH tunnel** with key/passphrase, password or `ssh-agent` (`auto` mode), strict `known_hosts` verification with an `insecure` option for tests, timeouts, TLS and `application_name`. The status bar shows `[SSH]` when the active connection uses a tunnel.
+- **Multiple result tabs** with display pagination and a configurable `max_rows` per connection.
+- **Export results** to CSV or JSON with `Ctrl+S`.
+- **SQL syntax highlighting** preview with `F2`.
+- **Connection types shown in full** in the sidebar plus a connection status indicator.
 - **Extensibility**: JSON-RPC plugins, WASM plugins and Starlark scripts.
 
 ## Installation
@@ -132,6 +136,11 @@ Place executables/WASM files in `$CONFIG/dbm/plugins/` and `*.star` files in
 | `R` | Refresh the catalog |
 | `Ctrl+E` or `F5` | Execute query (or statement under cursor in scripts) |
 | `Ctrl+O` | Open a `.sql` file from the TUI |
+| `Ctrl+S` | Export the active result tab to CSV or JSON |
+| `[` / `]` | Previous / next result tab |
+| `Ctrl+W` | Close the active result tab |
+| `PgUp` / `PgDn` | Change result page |
+| `F2` | Toggle SQL syntax highlighting preview |
 | `:` | Starlark command palette |
 | `?` | Show help and context |
 | `F1` | Show connection details |
@@ -148,6 +157,8 @@ internal/adapter/            Common interface and drivers (pgx, mysql, sqlite)
 internal/config/             Platform paths, connections.yml and ${VAR}
 internal/i18n/               Gettext-style translations
 internal/query/              Execution, timing and row limit
+internal/export/             CSV/JSON serialization
+internal/highlight/          SQL syntax highlighting (chroma)
 internal/tunnel/             Local port forwarding over SSH
 internal/plugin/             JSON-RPC plugins over stdio
 internal/wasm/               WASM plugins (wazero)

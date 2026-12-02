@@ -54,6 +54,7 @@ type SSHConfig struct {
 type AdvancedConfig struct {
 	ConnectTimeout  int    `yaml:"connect_timeout"`
 	QueryTimeout    int    `yaml:"query_timeout"`
+	MaxRows         int    `yaml:"max_rows"`
 	TLSMode         string `yaml:"tls_mode"`
 	ApplicationName string `yaml:"application_name"`
 }

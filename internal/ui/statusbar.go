@@ -14,43 +14,53 @@ import "github.com/DONMARCORS/dbm-tui/internal/i18n"
 var scriptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("214")).Bold(true)
 
 func (m *Model) renderStatus(w int) string {
+	if m.exportPrompt {
+		line1 := " Export: " + m.exportInput + "▌ (default: results.csv)"
+		line2 := mutedStyle.Render(" .csv or .json · Enter export · Esc cancel")
+		return fitLines(lipgloss.JoinVertical(lipgloss.Left, truncateVisible(line1, w), line2), w, 2)
+	}
+
 	if m.commandPrompt {
 		line1 := " : " + m.commandInput + "▌"
 		suggestions := ""
 		if m.scripts != nil {
 			suggestions = strings.Join(m.scripts.Matches(m.commandInput), "  ")
 		}
-		line2 := mutedStyle.Render(" " + truncateVisible(suggestions, w-2) + "   (Enter ejecuta · Tab completa · Esc cancela)")
+		line2 := mutedStyle.Render(" " + truncateVisible(suggestions, w-2) + i18n.T("   (Enter execute · Tab complete · Esc cancel)"))
 		return fitLines(lipgloss.JoinVertical(lipgloss.Left, truncateVisible(line1, w), line2), w, 2)
 	}
 
 	if m.scriptPrompt {
 		line1 := " Open script: " + m.pathInput + "▌"
-		line2 := mutedStyle.Render(" Enter cargar · Esc cancel · Ctrl+C sale")
+		line2 := mutedStyle.Render(i18n.T(" Enter load · Esc cancel · Ctrl+C quit"))
 		return fitLines(lipgloss.JoinVertical(lipgloss.Left, truncateVisible(line1, w), line2), w, 2)
 	}
 
 	var info string
 	switch {
 	case m.busy:
-		info = accentStyle.Render("ejecutando… (Ctrl+C para cancel)")
+		info = accentStyle.Render(i18n.T("running… (Ctrl+C to cancel)"))
 	case m.errMsg != "":
 		info = errorStyle.Render("✗ " + m.errMsg)
 	case m.lastCommandOutput != "":
 		info = mutedStyle.Render(truncateVisible(m.lastCommandOutput, w/3))
+	case m.statusMsg != "":
+		info = mutedStyle.Render(m.statusMsg)
 	case m.lastRows > 0 || m.lastDuration > 0:
 		info = fmt.Sprintf(i18n.T("%d rows · %s"), m.lastRows, m.lastDuration.Round(time.Millisecond))
 		if m.truncated {
-			info += i18n.T(" · limited to ") + strconv.Itoa(MaxRows)
+			info += i18n.T(" · limited to ") + strconv.Itoa(m.resultLimit())
 		}
-	case m.statusMsg != "":
-		info = mutedStyle.Render(m.statusMsg)
 	default:
 		info = mutedStyle.Render(i18n.T("ready"))
 	}
 
 	line1 := " " + m.modeLabel() + mutedStyle.Render(" · ") + m.connectionLabel() +
-		mutedStyle.Render(" · ") + m.positionLabel() + mutedStyle.Render(" · ") + info
+		mutedStyle.Render(" · ") + m.positionLabel()
+	if summary := m.tabSummary(); summary != "" {
+		line1 += mutedStyle.Render(" · " + summary)
+	}
+	line1 += mutedStyle.Render(" · ") + info
 	hint := i18n.T(" : commands · A new · E edit · D delete · Tab panel · Ctrl+E execute · ? help · F1 connection")
 	if m.helpOpen || m.infoOpen {
 		hint = i18n.T(" Press any key to close · ? help · F1 connection")

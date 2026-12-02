@@ -37,14 +37,14 @@ func main() {
 	root := &cobra.Command{
 		Use:   "dbm",
 		Short: "Universal database TUI (PostgreSQL, MySQL, SQLite)",
-		Long: `dbm es una herramienta de bases de datos universal en terminal.
-Explora esquemas, ejecuta querys y gestiona connections desde una TUI.
+		Long: `dbm is a universal database tool for the terminal.
+Explore schemas, run queries and manage connections from a TUI.
 
-Ejemplos:
-  dbm                            abre la TUI con las connections guardadas
-  dbm --file querys.sql       abre un script SQL
+Examples:
+  dbm                             open the TUI with saved connections
+  dbm --file queries.sql          open a SQL script
   dbm --config ./connections.yml  use another configuration
-  dbm drivers                    lista los motores soportados`,
+  dbm drivers                     list supported engines`,
 		Version:       versionString(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -85,7 +85,7 @@ Ejemplos:
 
 	root.AddCommand(&cobra.Command{
 		Use:   "drivers",
-		Short: "Lista los motores de base de datos soportados",
+		Short: "List supported database engines",
 		Run: func(cmd *cobra.Command, args []string) {
 			fmt.Println(strings.Join(adapter.Supported(), "\n"))
 		},

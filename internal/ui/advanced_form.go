@@ -59,19 +59,23 @@ func newAdvancedForm(cfg *adapter.Config) *advancedForm {
 	if cfg.Advanced.QueryTimeout > 0 {
 		queryTimeout = strconv.Itoa(cfg.Advanced.QueryTimeout)
 	}
+	maxRowsValue := ""
+	if cfg.Advanced.MaxRows > 0 {
+		maxRowsValue = strconv.Itoa(cfg.Advanced.MaxRows)
+	}
 
 	f := &advancedForm{cfg: cfg}
 	f.entries = []advancedEntry{
 		{key: "ssh_enabled", label: i18n.T("SSH tunnel"), input: newFormInput(yesNo[boolIndex(ssh.Enabled)], "no", false), page: 0, toggle: true},
-		{key: "ssh_host", label: i18n.T("Host SSH"), input: newFormInput(ssh.Host, "bastion.ejemplo.com", false), page: 0},
+		{key: "ssh_host", label: i18n.T("Host SSH"), input: newFormInput(ssh.Host, "bastion.example.com", false), page: 0},
 		{key: "ssh_port", label: i18n.T("Port SSH"), input: newFormInput(port, "22", false), page: 0},
 		{key: "ssh_user", label: i18n.T("User SSH"), input: newFormInput(ssh.User, "deploy", false), page: 0},
 		{key: "ssh_auth", label: i18n.T("Authentication"), input: newFormInput(ssh.Auth, "auto", false), page: 0, toggle: true},
-		{key: "ssh_password", label: "Password SSH", input: newFormInput(ssh.Password, "${SSH_PASSWORD}", true), page: 0},
+		{key: "ssh_password", label: "SSH password", input: newFormInput(ssh.Password, "${SSH_PASSWORD}", true), page: 0},
 		{key: "ssh_key", label: i18n.T("Private key"), input: newFormInput(ssh.KeyPath, "~/.ssh/id_ed25519", false), page: 0},
 		{key: "ssh_passphrase", label: i18n.T("Passphrase"), input: newFormInput(ssh.Passphrase, "${SSH_KEY_PASSPHRASE}", true), page: 0},
 		{key: "ssh_known_hosts", label: "known_hosts", input: newFormInput(ssh.KnownHosts, "~/.ssh/known_hosts", false), page: 0},
-		{key: "ssh_insecure", label: i18n.T("Insecure"), input: newFormInput(yesNo[boolIndex(ssh.Insecure)], i18n.T("no"), false), page: 0, toggle: true},
+		{key: "ssh_insecure", label: i18n.T("Insecure"), input: newFormInput(yesNo[boolIndex(ssh.Insecure)], "no", false), page: 0, toggle: true},
 		{key: "next", label: i18n.T("Next ›"), button: true, page: 0},
 		{key: "apply", label: i18n.T("Apply"), button: true, page: 0},
 		{key: "cancel", label: i18n.T("Cancel"), button: true, page: 0},
@@ -79,6 +83,7 @@ func newAdvancedForm(cfg *adapter.Config) *advancedForm {
 		{key: "prev", label: "‹ Previous", button: true, page: 1},
 		{key: "connect_timeout", label: "Connect timeout", input: newFormInput(connectTimeout, "10", false), page: 1},
 		{key: "query_timeout", label: "Query timeout", input: newFormInput(queryTimeout, "30", false), page: 1},
+		{key: "max_rows", label: "Max rows", input: newFormInput(maxRowsValue, "1000", false), page: 1},
 		{key: "next", label: i18n.T("Next ›"), button: true, page: 1},
 		{key: "apply", label: i18n.T("Apply"), button: true, page: 1},
 		{key: "cancel", label: i18n.T("Cancel"), button: true, page: 1},
@@ -289,12 +294,17 @@ func (f *advancedForm) apply() error {
 	if err != nil {
 		return err
 	}
+	maxRows, err := parseIntOption("Max rows", f.value("max_rows"))
+	if err != nil {
+		return err
+	}
 
 	f.cfg.SSH = ssh
 	f.cfg.Plugin = f.value("plugin")
 	f.cfg.Advanced = adapter.AdvancedConfig{
 		ConnectTimeout:  connectTimeout,
 		QueryTimeout:    queryTimeout,
+		MaxRows:         maxRows,
 		TLSMode:         f.value("tls_mode"),
 		ApplicationName: f.value("application_name"),
 	}

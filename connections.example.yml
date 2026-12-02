@@ -53,5 +53,6 @@ connections:
     advanced:
       connect_timeout: 10      # seconds
       query_timeout: 30        # seconds
+      max_rows: 1000           # row cap for every query (default: 1000)
       tls_mode: require        # disable | require | verify-full (PostgreSQL)
       application_name: dbm

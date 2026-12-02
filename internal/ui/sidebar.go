@@ -71,7 +71,7 @@ func (s *browserState) rebuild() []treeItem {
 		}
 		connOpen := s.expandedConns[i]
 		out = append(out, treeItem{
-			label:      arrow(connOpen) + " " + glyph(i, conn.Type) + " " + name,
+			label:      name + " [" + connectionTypeLabel(conn) + "]",
 			kind:       treeConnection,
 			connIdx:    i,
 			expandable: true,
@@ -140,7 +140,11 @@ func (m *Model) renderSidebar(w, h int) string {
 
 	lines := make([]string, 0, len(m.tree))
 	for i, item := range m.tree {
-		line := truncateVisible(item.label, w)
+		label := item.label
+		if item.kind == treeConnection {
+			label = arrow(item.expanded) + " " + m.connectionStatus(item.connIdx) + " " + label
+		}
+		line := truncateVisible(label, w)
 		if i == m.cursor && m.focus == panelSidebar {
 			line = selectedStyle.Render(line)
 		}
@@ -160,15 +164,34 @@ func indent(depth int) string {
 	return strings.Repeat("  ", depth)
 }
 
-func glyph(idx int, kind string) string {
-	switch kind {
+// connectionTypeLabel returns the full engine name shown in the connection
+// tree. Type names are identifiers, so they are not translated.
+func connectionTypeLabel(cfg adapter.Config) string {
+	switch cfg.Type {
 	case "postgres":
-		return "🐘"
-	case "mysql", "mariadb":
-		return "🐬"
+		return "PostgreSQL"
+	case "mysql":
+		return "MySQL"
+	case "mariadb":
+		return "MariaDB"
 	case "sqlite":
-		return "🗃"
+		return "SQLite"
+	case "plugin":
+		if cfg.Plugin != "" {
+			return "Plugin: " + cfg.Plugin
+		}
+		return "Plugin"
 	default:
-		return "◈"
+		return cfg.Type
 	}
+}
+
+func (m *Model) connectionStatus(idx int) string {
+	if m.active != nil && m.activeIdx == idx {
+		if m.errMsg != "" {
+			return errorStyle.Render("✗")
+		}
+		return accentStyle.Render("●")
+	}
+	return mutedStyle.Render("○")
 }

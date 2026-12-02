@@ -13,8 +13,8 @@ conflicts=('dbm' 'dbm-git')
 source_x86_64=("${url}/releases/download/v${pkgver}/dbm_${pkgver}_linux_amd64.tar.gz")
 source_aarch64=("${url}/releases/download/v${pkgver}/dbm_${pkgver}_linux_arm64.tar.gz")
 # Filled in by scripts/update-aur.sh when a new release is published.
-sha256sums_x86_64=('SKIP')
-sha256sums_aarch64=('SKIP')
+sha256sums_x86_64=('0fb1d8dc9da4313aab6dcd60552d1c983aba16f66196230989199e716a335e65')
+sha256sums_aarch64=('26f156898b1cf2c89d2babd63d4760f0bbae873de480d77b3a123e85cc5ddc25')
 
 package() {
   cd "$srcdir"

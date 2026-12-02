@@ -14,6 +14,13 @@ make build
 ./dbm --version
 ```
 
+To start a new version from a clean `main`, use the helper script. It updates
+`main`, creates the branch and runs the standard checks:
+
+```bash
+scripts/prepare-branch.sh feature/v0.3.0
+```
+
 ## Before opening a pull request
 
 ```bash
