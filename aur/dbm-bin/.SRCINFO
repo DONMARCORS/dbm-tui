@@ -11,8 +11,8 @@ pkgbase = dbm-bin
 	conflicts = dbm
 	conflicts = dbm-git
 	source_x86_64 = https://github.com/DONMARCORS/dbm-tui/releases/download/v0.1.0/dbm_0.1.0_linux_amd64.tar.gz
-	sha256sums_x86_64 = SKIP
+	sha256sums_x86_64 = 0fb1d8dc9da4313aab6dcd60552d1c983aba16f66196230989199e716a335e65
 	source_aarch64 = https://github.com/DONMARCORS/dbm-tui/releases/download/v0.1.0/dbm_0.1.0_linux_arm64.tar.gz
-	sha256sums_aarch64 = SKIP
+	sha256sums_aarch64 = 26f156898b1cf2c89d2babd63d4760f0bbae873de480d77b3a123e85cc5ddc25
 
 pkgname = dbm-bin
