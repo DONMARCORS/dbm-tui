@@ -6,6 +6,7 @@ import (
 
 	"github.com/DONMARCORS/dbm-tui/internal/adapter"
 	"github.com/DONMARCORS/dbm-tui/internal/config"
+	"github.com/DONMARCORS/dbm-tui/internal/query"
 
 	"github.com/charmbracelet/lipgloss"
 )
@@ -168,5 +169,79 @@ func TestTruncateVisible(t *testing.T) {
 	}
 	if truncateVisible("abc", 5) != "abc" {
 		t.Fatal("short strings must be returned unchanged")
+	}
+}
+
+func TestConnectionTypeLabels(t *testing.T) {
+	cases := map[string]string{
+		"postgres": "PostgreSQL",
+		"mysql":    "MySQL",
+		"mariadb":  "MariaDB",
+		"sqlite":   "SQLite",
+	}
+	for kind, want := range cases {
+		if got := connectionTypeLabel(adapter.Config{Type: kind}); got != want {
+			t.Fatalf("type %q = %q, want %q", kind, got, want)
+		}
+	}
+	if got := connectionTypeLabel(adapter.Config{Type: "plugin", Plugin: "fake"}); got != "Plugin: fake" {
+		t.Fatalf("plugin label = %q", got)
+	}
+}
+
+func TestResultTabsAndPagination(t *testing.T) {
+	m := New(&config.File{}, "")
+	m.width, m.height = 120, 40
+	m.ready = true
+	m.setSizes()
+
+	for tab := 0; tab < 3; tab++ {
+		rows := make([][]any, 50)
+		for i := range rows {
+			rows[i] = []any{i}
+		}
+		m.addResultTab(&query.Outcome{Result: &adapter.Result{
+			Columns: []adapter.Column{{Name: "n", Type: "INTEGER"}},
+			Rows:    rows,
+		}})
+	}
+	if len(m.tabs) != 3 || m.activeTab == nil {
+		t.Fatalf("tabs = %d, active = %v", len(m.tabs), m.activeTab)
+	}
+	if pages := m.pageCount(m.activeTab); pages < 2 {
+		t.Fatalf("pages = %d, want >= 2", pages)
+	}
+
+	firstPage := m.activeTab.page
+	m.changePage(1)
+	if m.activeTab.page != firstPage+1 {
+		t.Fatalf("page after changePage = %d", m.activeTab.page)
+	}
+	if summary := m.tabSummary(); !strings.Contains(summary, "Page") {
+		t.Fatalf("summary = %q", summary)
+	}
+
+	m.switchTab(-1)
+	if m.activeTab == m.tabs[2] {
+		t.Fatal("switchTab did not change the active tab")
+	}
+	m.closeActiveTab()
+	if len(m.tabs) != 2 {
+		t.Fatalf("tabs after close = %d, want 2", len(m.tabs))
+	}
+}
+
+func TestResultLimitFromConfig(t *testing.T) {
+	m := New(&config.File{Connections: []adapter.Config{{
+		Name: "demo", Type: "sqlite",
+		Advanced: adapter.AdvancedConfig{MaxRows: 25},
+	}}}, "")
+	m.activeIdx = 0
+	if got := m.resultLimit(); got != 25 {
+		t.Fatalf("resultLimit = %d, want 25", got)
+	}
+	m.activeIdx = 99
+	if got := m.resultLimit(); got != MaxRows {
+		t.Fatalf("fallback resultLimit = %d, want %d", got, MaxRows)
 	}
 }

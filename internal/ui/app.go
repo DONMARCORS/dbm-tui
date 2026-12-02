@@ -5,11 +5,13 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/DONMARCORS/dbm-tui/internal/adapter"
 	"github.com/DONMARCORS/dbm-tui/internal/config"
+	"github.com/DONMARCORS/dbm-tui/internal/export"
 	"github.com/DONMARCORS/dbm-tui/internal/query"
 	"github.com/DONMARCORS/dbm-tui/internal/script"
 
@@ -51,6 +53,11 @@ type keyMap struct {
 	Info       key.Binding
 	OpenScript key.Binding
 	Command    key.Binding
+	Export     key.Binding
+	CloseTab   key.Binding
+	PrevTab    key.Binding
+	NextTab    key.Binding
+	Highlight  key.Binding
 }
 
 var keys = keyMap{
@@ -62,7 +69,12 @@ var keys = keyMap{
 	Help:       key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "help")),
 	Info:       key.NewBinding(key.WithKeys("f1"), key.WithHelp("f1", "detalle de connection")),
 	OpenScript: key.NewBinding(key.WithKeys("ctrl+o"), key.WithHelp("ctrl+o", "abrir script")),
-	Command:    key.NewBinding(key.WithKeys(":"), key.WithHelp(":", "comandos Starlark")),
+	Command:    key.NewBinding(key.WithKeys(":"), key.WithHelp(":", "Starlark commands")),
+	Export:     key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("ctrl+s", "export results")),
+	CloseTab:   key.NewBinding(key.WithKeys("ctrl+w"), key.WithHelp("ctrl+w", "close result tab")),
+	PrevTab:    key.NewBinding(key.WithKeys("ctrl+left", "["), key.WithHelp("[", "previous tab")),
+	NextTab:    key.NewBinding(key.WithKeys("ctrl+right", "]"), key.WithHelp("]", "next tab")),
+	Highlight:  key.NewBinding(key.WithKeys("f2"), key.WithHelp("f2", "toggle SQL highlighting")),
 }
 
 // Tea messages.
@@ -113,6 +125,9 @@ type Model struct {
 	editor  textarea.Model
 	results table.Model
 
+	tabs      []*resultTab
+	activeTab *resultTab
+
 	focus  panel
 	width  int
 	height int
@@ -156,6 +171,10 @@ type Model struct {
 	commandPrompt     bool
 	commandInput      string
 	lastCommandOutput string
+
+	exportPrompt     bool
+	exportInput      string
+	highlightPreview bool
 }
 
 // New builds the root model from a loaded configuration. An optional script
@@ -234,6 +253,54 @@ func (m *Model) runScriptQuery(sql string, maxRows int) ([]map[string]any, error
 	return rows, nil
 }
 
+func (m *Model) handleExportKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "esc":
+		m.exportPrompt = false
+		m.errMsg = ""
+	case "enter":
+		path := strings.TrimSpace(m.exportInput)
+		m.exportPrompt = false
+		if path == "" {
+			path = "results.csv"
+		}
+		if m.activeTab == nil || m.activeTab.outcome == nil {
+			return m, nil
+		}
+		if filepath.Ext(path) == "" {
+			path += ".csv"
+		}
+		var data []byte
+		var err error
+		if strings.EqualFold(filepath.Ext(path), ".json") {
+			data, err = export.JSON(m.activeTab.outcome.Result)
+		} else {
+			data, err = export.CSV(m.activeTab.outcome.Result)
+		}
+		if err != nil {
+			m.errMsg = err.Error()
+			return m, nil
+		}
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			m.errMsg = err.Error()
+			return m, nil
+		}
+		m.errMsg = ""
+		m.lastCommandOutput = ""
+		m.statusMsg = fmt.Sprintf(i18n.T("Exported %d rows to %s"), len(m.activeTab.allRows), path)
+	default:
+		switch msg.Type {
+		case tea.KeyRunes:
+			m.exportInput += string(msg.Runes)
+		case tea.KeyBackspace:
+			if len(m.exportInput) > 0 {
+				m.exportInput = m.exportInput[:len(m.exportInput)-1]
+			}
+		}
+	}
+	return m, nil
+}
+
 func (m *Model) handleCommandKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
@@ -284,6 +351,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.ready = true
 		m.setSizes()
+		m.showActiveTab()
 		return m, nil
 
 	case tea.KeyMsg:
@@ -344,7 +412,30 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.commandPrompt {
 			return m.handleCommandKey(msg)
 		}
+		if m.exportPrompt {
+			return m.handleExportKey(msg)
+		}
 		switch {
+		case key.Matches(msg, keys.Export):
+			if m.activeTab == nil || len(m.activeTab.allRows) == 0 {
+				m.errMsg = i18n.T("No results to export")
+				return m, nil
+			}
+			m.exportPrompt = true
+			m.exportInput = ""
+			return m, nil
+		case key.Matches(msg, keys.Highlight):
+			m.highlightPreview = !m.highlightPreview
+			return m, nil
+		case key.Matches(msg, keys.CloseTab):
+			m.closeActiveTab()
+			return m, nil
+		case key.Matches(msg, keys.PrevTab):
+			m.switchTab(-1)
+			return m, nil
+		case key.Matches(msg, keys.NextTab):
+			m.switchTab(1)
+			return m, nil
 		case key.Matches(msg, keys.Command):
 			if m.scripts == nil || len(m.scripts.CommandNames()) == 0 {
 				m.errMsg = "There are no comandos Starlark registrados"
@@ -426,9 +517,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.errMsg = ""
 		m.lastCommandOutput = ""
+		m.statusMsg = ""
 		if msg.outcome != nil && msg.outcome.Result != nil {
 			m.queryCount++
-			m.setResults(msg.outcome)
+			m.addResultTab(msg.outcome)
 			m.lastRows = len(msg.outcome.Result.Rows)
 			m.lastDuration = msg.outcome.Duration
 			m.truncated = msg.outcome.Truncated
@@ -605,6 +697,15 @@ func (m *Model) handlePanelKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 
 	case panelResults:
+		switch msg.String() {
+		case "pgup", "pgdown":
+			delta := 1
+			if msg.String() == "pgup" {
+				delta = -1
+			}
+			m.changePage(delta)
+			return m, nil
+		}
 		var cmd tea.Cmd
 		m.results, cmd = m.results.Update(msg)
 		return m, cmd
@@ -621,7 +722,7 @@ func (m *Model) activateTreeItem() tea.Cmd {
 	switch item.kind {
 	case treeConnection:
 		if m.busy {
-			m.errMsg = "Espera a que termine la query actual"
+			m.errMsg = i18n.T("Wait for the current query to finish")
 			return nil
 		}
 		cfg := m.state.conns[item.connIdx]
@@ -669,6 +770,15 @@ func (m *Model) activateTreeItem() tea.Cmd {
 		m.statusMsg = "Column " + item.table + "." + strings.Fields(item.label)[0]
 	}
 	return nil
+}
+
+func (m *Model) resultLimit() int {
+	if m.activeIdx >= 0 && m.activeIdx < len(m.state.conns) {
+		if limit := m.state.conns[m.activeIdx].Advanced.MaxRows; limit > 0 {
+			return limit
+		}
+	}
+	return MaxRows
 }
 
 func (m *Model) isActive(idx int) bool {
@@ -771,7 +881,7 @@ func (m *Model) startQuery() tea.Cmd {
 	a := m.active
 
 	return func() tea.Msg {
-		outcome, err := query.Execute(ctx, a, sql, MaxRows)
+		outcome, err := query.Execute(ctx, a, sql, m.resultLimit())
 		return queryDoneMsg{outcome: outcome, err: err}
 	}
 }
@@ -897,7 +1007,7 @@ func (m *Model) deleteConnection() tea.Cmd {
 	m.state.conns = append(m.state.conns[:idx], m.state.conns[idx+1:]...)
 
 	if err := config.Save(&config.File{Connections: m.state.conns}); err != nil {
-		m.errMsg = "Could not delete la connection: " + err.Error()
+		m.errMsg = i18n.T("Could not delete the connection: ") + err.Error()
 		return nil
 	}
 

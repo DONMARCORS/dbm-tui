@@ -77,6 +77,7 @@ type SSHDTO struct {
 type AdvancedDTO struct {
 	ConnectTimeout  int    `json:"connect_timeout"`
 	QueryTimeout    int    `json:"query_timeout"`
+	MaxRows         int    `json:"max_rows"`
 	TLSMode         string `json:"tls_mode"`
 	ApplicationName string `json:"application_name"`
 }

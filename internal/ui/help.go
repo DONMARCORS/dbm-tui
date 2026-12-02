@@ -37,7 +37,7 @@ func (m *Model) renderOverlay(w, h int) string {
 }
 
 func (m *Model) renderDeleteConfirmation(w, h int) string {
-	name := "esta connection"
+	name := i18n.T("this connection")
 	if m.deleteIdx >= 0 && m.deleteIdx < len(m.state.conns) {
 		name = "'" + m.state.conns[m.deleteIdx].Name + "'"
 	}
@@ -56,32 +56,37 @@ func (m *Model) helpContent() string {
 	lines := []string{
 		accentStyle.Render(i18n.T("HELP — dbm")),
 		"",
-		mutedStyle.Render("Contexto: ") + m.modeLabel() + mutedStyle.Render(" · ") + m.connectionLabel(),
+		mutedStyle.Render(i18n.T("Context: ")) + m.modeLabel() + mutedStyle.Render(" · ") + m.connectionLabel(),
 		"",
 		accentStyle.Render(i18n.T("NAVIGATION")),
-		"  Tab / Shift+Tab   Cambiar de panel",
-		"  ↑/↓ o k/j         Moverse por el explorador",
+		i18n.T("  Tab / Shift+Tab   Switch panel"),
+		i18n.T("  ↑/↓ or k/j        Move through the explorer"),
 		i18n.T("  Enter             Connect / expand schema, table or column"),
 		i18n.T("  R                 Refresh catalog"),
-		"  A                 New connection (formulario)",
-		"  E                 Edit la connection selected",
-		i18n.T("  D                 Delete the selected connection (confirmation)"),
+		i18n.T("  A                 New connection"),
+		i18n.T("  E                 Edit the selected connection"),
+		i18n.T("  D                 Delete the selected connection"),
 		"",
 		accentStyle.Render(i18n.T("EDITOR")),
-		"  Ctrl+E / F5       Execute (en script: statement bajo el cursor)",
+		i18n.T("  Ctrl+E / F5       Execute (statement under cursor in scripts)"),
 		i18n.T("  Ctrl+O            Open .sql file"),
+		i18n.T("  F2                Toggle SQL highlighting"),
 		i18n.T("  Form              Advanced button: SSH, TLS, timeouts, plugins, application name"),
-		i18n.T("  :                 Starlark command palette (Tab completes)"),
-		"  ?                 Esta help",
-		"  F1                Detalle de la connection",
+		i18n.T("  :                 Starlark command palette"),
 		"",
 		accentStyle.Render(i18n.T("RESULTS")),
-		i18n.T("  ↑/↓, PgUp/PgDn    Scroll rows"),
+		i18n.T("  ↑/↓               Move within the page"),
+		i18n.T("  PgUp / PgDown     Change page"),
+		i18n.T("  [ / ]             Previous / next result tab"),
+		i18n.T("  Ctrl+W            Close result tab"),
+		i18n.T("  Ctrl+S            Export results to CSV or JSON"),
 		"",
 		accentStyle.Render(i18n.T("GLOBAL")),
-		"  Ctrl+C            Cancel la query; si there are no ninguna, salir",
+		i18n.T("  ?                 This help"),
+		i18n.T("  F1                Connection details"),
+		i18n.T("  Ctrl+C            Cancel query; if none is running, quit"),
 		i18n.T("  Ctrl+Q            Quit"),
-		"  Esc               Cerrar esta help / limpiar errores",
+		i18n.T("  Esc               Close help / clear errors"),
 		"",
 		mutedStyle.Render(i18n.T("Press any key to close.")),
 	}

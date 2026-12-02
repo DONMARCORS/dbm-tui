@@ -14,7 +14,7 @@ func TestLoadAndRunCommand(t *testing.T) {
 
 	err := engine.LoadString("ejemplo.star", `
 def hola():
-    log("hola desde starlark")
+    log("hello from starlark")
 
 register_command(name="hola", help="Saluda", fn=hola)
 
@@ -43,7 +43,7 @@ register_command(name="rows", help="Shows rows", fn=rows)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "hola desde starlark") {
+	if !strings.Contains(out, "hello from starlark") {
 		t.Fatalf("output = %q", out)
 	}
 

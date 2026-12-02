@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"github.com/DONMARCORS/dbm-tui/internal/highlight"
+
 	"github.com/charmbracelet/bubbles/textarea"
 )
 
@@ -16,5 +18,8 @@ func newEditor() textarea.Model {
 }
 
 func (m *Model) renderEditor(w, h int) string {
+	if m.editor.Value() != "" && (m.focus != panelEditor || m.highlightPreview) {
+		return fitLines(highlight.SQL(m.editor.Value()), w, h)
+	}
 	return fitLines(m.editor.View(), w, h)
 }
