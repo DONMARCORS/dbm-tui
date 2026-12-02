@@ -1,0 +1,85 @@
+version: 2
+
+project_name: dbm
+
+before:
+  hooks:
+    - go mod tidy
+    - go mod vendor
+
+builds:
+  - id: dbm
+    main: ./cmd/dbm
+    binary: dbm
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .Commit }} -X main.date={{ .Date }}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - LICENSE
+      - README.md
+      - man/dbm.1
+
+checksum:
+  name_template: checksums.txt
+
+# Offline source archive for downstream packagers. Git-tracked files are
+# included automatically; vendor/ is ignored by Git, so add it explicitly.
+source:
+  enabled: true
+  name_template: "{{ .ProjectName }}_{{ .Version }}_source"
+  files:
+    - vendor/**/*
+
+nfpms:
+  - id: packages
+    package_name: dbm
+    vendor: dbm
+    homepage: https://github.com/DONMARCORS/dbm-tui
+    maintainer: DONMARCORS
+    description: Universal database TUI for PostgreSQL, MySQL and SQLite
+    license: MIT
+    formats:
+      - deb
+      - rpm
+      - apk
+    bindir: /usr/bin
+    contents:
+      - src: man/dbm.1
+        dst: /usr/share/man/man1/dbm.1
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  github:
+    owner: DONMARCORS
+    name: dbm-tui
