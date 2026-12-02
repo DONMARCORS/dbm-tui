@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -199,6 +201,38 @@ func TestHighlightedEditorCursorAndWindow(t *testing.T) {
 	}
 	if !strings.Contains(view, "\x1b[38;5;") {
 		t.Fatalf("no syntax colours in editor view: %q", view)
+	}
+}
+
+var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)
+
+func TestEditorGutterFollowsScroll(t *testing.T) {
+	m := New(&config.File{}, "")
+	m.width, m.height = 120, 40
+	m.ready = true
+	m.setSizes()
+	m.setFocus(panelEditor)
+
+	lines := make([]string, 60)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("SELECT %d;", i+1)
+	}
+	m.editor.SetValue(strings.Join(lines, "\n"))
+	for i := 0; i < 59; i++ {
+		m.editor.CursorDown()
+	}
+
+	view := ansiPattern.ReplaceAllString(m.renderEditor(m.mainW-2, m.editorH-3), "")
+	if !strings.Contains(view, "60 │") {
+		t.Fatalf("gutter does not show line 60: %q", view)
+	}
+	numbers := ansiPattern.ReplaceAllString(view, "")
+	matches := regexp.MustCompile(`(\d+) │`).FindAllStringSubmatch(numbers, -1)
+	if len(matches) < 2 {
+		t.Fatalf("gutter has fewer than two lines: %q", view)
+	}
+	if matches[0][1] == matches[len(matches)-1][1] {
+		t.Fatalf("gutter numbers do not follow the scroll: %q", view)
 	}
 }
 

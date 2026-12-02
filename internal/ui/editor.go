@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -11,10 +13,13 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+var gutterStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
+
 func newEditor() textarea.Model {
 	ta := textarea.New()
 	ta.Placeholder = i18n.T("-- Enter a SQL query and press Ctrl+E to execute it")
 	ta.Prompt = "› "
+	ta.ShowLineNumbers = true
 	ta.SetHeight(8)
 	ta.Focus()
 	return ta
@@ -50,21 +55,33 @@ func (m *Model) renderHighlightedEditor(w, h int) string {
 		end = len(lines)
 	}
 
+	// Gutter width follows the number of lines so the alignment is stable.
+	digits := len(strconv.Itoa(len(lines)))
+	if digits < 2 {
+		digits = 2
+	}
+	gutterWidth := digits + 3 // "NN │ "
+	contentWidth := w - gutterWidth
+	if contentWidth < 1 {
+		contentWidth = 1
+	}
+
 	offset := 0
-	if cursorCol >= w-2 {
-		offset = cursorCol - w + 3
+	if cursorCol >= contentWidth-2 {
+		offset = cursorCol - contentWidth + 3
 	}
 
 	rendered := make([]string, 0, end-start)
 	for i := start; i < end; i++ {
+		prefix := gutterStyle.Render(fmt.Sprintf("%*d │ ", digits, i+1))
 		line := lines[i]
 		if offset > 0 {
-			line = visibleWindow(line, offset, w)
+			line = visibleWindow(line, offset, contentWidth)
 		}
 		if i == cursorLine {
 			line = placeCursor(line, cursorCol-offset)
 		}
-		rendered = append(rendered, line)
+		rendered = append(rendered, prefix+line)
 	}
 	return fitLines(strings.Join(rendered, "\n"), w, h)
 }
