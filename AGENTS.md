@@ -51,6 +51,7 @@ docs/                    architecture, protocols and contribution guides
 ## Common commands
 
 ```bash
+scripts/prepare-branch.sh feature/vX.Y.0   # clean branch from main + checks
 make build          # build ./dbm with version injected
 make test           # go test ./...
 make vet            # go vet ./...
